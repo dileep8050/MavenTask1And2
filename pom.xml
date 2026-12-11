@@ -40,14 +40,51 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
                 <configuration>
-                    <excludes>
-                        <exclude>**/PaymentTest.java</exclude>
-                        <exclude>**/LogoutTest.java</exclude>
-                    </excludes>
+                    <systemPropertyVariables>
+                        <browser>${browser}</browser>
+                        <baseUrl>${baseUrl}</baseUrl>
+                    </systemPropertyVariables>
+
                 </configuration>
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+
+        <!-- QA Profile -->
+        <profile>
+            <id>qa</id>
+
+            <activation>
+                <activeByDefault>true</activeByDefault>
+            </activation>
+
+            <properties>
+                <browser>chrome</browser>
+                <baseUrl>https://qa.example.com</baseUrl>
+            </properties>
+        </profile>
+
+        <!-- UAT Profile -->
+        <profile>
+            <id>uat</id>
+            <properties>
+                <browser>firefox</browser>
+                <baseUrl>https://uat.example.com</baseUrl>
+            </properties>
+        </profile>
+
+        <!-- PROD Profile -->
+        <profile>
+            <id>prod</id>
+            <properties>
+                <browser>chrome</browser>
+                <baseUrl>https://prod.example.com</baseUrl>
+            </properties>
+        </profile>
+
+    </profiles>
 
 
 </project>

@@ -1,52 +1,154 @@
-# Task 02 – Maven Surefire Plugin Configuration
+# Task 02 – Question 2: Handling Maven Profiles
 
 ## 1. Objective
 
-Configure Maven Surefire Plugin to manage TestNG test execution, support include and exclude patterns, and enable runtime browser parameterization.
+Configure Maven profiles to support multiple environments such as QA, UAT and PROD.
 
-## 2. Maven Surefire Plugin Configuration
+The browser type and application base URL are selected based on the active Maven profile.
 
-Configured Maven Surefire Plugin version `3.5.2` in `pom.xml`.
+## 2. Maven Profiles Configuration
 
-### pom.xml
+Configured three Maven profiles inside `pom.xml`.
+
+### QA Profile
 
 ```xml
-<build>
-    <plugins>
-        <plugin>
-            <groupId>org.apache.maven.plugins</groupId>
-            <artifactId>maven-surefire-plugin</artifactId>
-            <version>3.5.2</version>
-        </plugin>
-    </plugins>
-</build>
+<profile>
+    <id>qa</id>
+
+    <activation>
+        <activeByDefault>true</activeByDefault>
+    </activation>
+
+    <properties>
+        <browser>chrome</browser>
+        <baseUrl>https://qa.example.com</baseUrl>
+    </properties>
+</profile>
+```
+
+### UAT Profile
+
+```xml
+<profile>
+    <id>uat</id>
+
+    <properties>
+        <browser>firefox</browser>
+        <baseUrl>https://uat.example.com</baseUrl>
+    </properties>
+</profile>
+```
+
+### PROD Profile
+
+```xml
+<profile>
+    <id>prod</id>
+
+    <properties>
+        <browser>chrome</browser>
+        <baseUrl>https://prod.example.com</baseUrl>
+    </properties>
+</profile>
+```
+
+## 3. Surefire System Property Configuration
+
+Configured Maven Surefire to pass the active profile properties to Java as system properties.
+
+```xml
+<configuration>
+    <systemPropertyVariables>
+        <browser>${browser}</browser>
+        <baseUrl>${baseUrl}</baseUrl>
+    </systemPropertyVariables>
+</configuration>
 ```
 
 **Purpose:**
-- Executes TestNG test classes during the Maven test phase.
-- Identifies test classes using naming conventions.
-- Supports include and exclude patterns.
-- Supports TestNG execution without requiring `testng.xml`.
 
-## 3. TestNG Test Classes
+- `${browser}` passes the browser value.
+- `${baseUrl}` passes the application URL.
+- Java can access these values using `System.getProperty()`.
 
-Created five TestNG test classes under:
+## 4. EnvironmentTest.java
+
+Created `EnvironmentTest.java` under:
 
 `src/test/java/com/automation/tests`
 
-| Test Class | Test Method |
-|---|---|
-| LoginTest | loginTest() |
-| LogoutTest | logoutTest() |
-| SearchTest | searchTest() |
-| PaymentTest | paymentTest() |
-| RegistrationTest | registrationTest() |
+```java
+package com.automation.tests;
 
-Each class contains a TestNG `@Test` method with a simple console message.
+import org.testng.annotations.Test;
 
-## 4. Test Execution Without testng.xml
+public class EnvironmentTest {
 
-Maven Surefire can automatically discover TestNG test classes without requiring a `testng.xml` file.
+    @Test
+    public void verifyEnvironment() {
+
+        String browser = System.getProperty("browser");
+        String baseUrl = System.getProperty("baseUrl");
+
+        System.out.println("Selected Browser: " + browser);
+        System.out.println("Selected Environment URL: " + baseUrl);
+    }
+}
+```
+
+**Purpose:**
+
+Reads the browser and base URL from Java system properties and displays the selected environment configuration.
+
+## 5. Execute Tests by Enabling Profiles
+
+Maven supports profile activation using the `-P` option.
+
+### Execute QA
+
+```bash
+mvn clean test -Pqa
+```
+
+Expected configuration:
+
+- Browser: Chrome
+- Base URL: https://qa.example.com
+
+### Execute UAT
+
+```bash
+mvn clean test -Puat
+```
+
+Expected configuration:
+
+- Browser: Firefox
+- Base URL: https://uat.example.com
+
+### Execute PROD
+
+```bash
+mvn clean test -Pprod
+```
+
+Expected configuration:
+
+- Browser: Chrome
+- Base URL: https://prod.example.com
+
+## 6. Default Active Profile
+
+Configured QA as the default active profile using:
+
+```xml
+<activation>
+    <activeByDefault>true</activeByDefault>
+</activation>
+```
+
+When no profile is explicitly specified, Maven automatically activates QA.
 
 ### Command
 
@@ -54,228 +156,68 @@ Maven Surefire can automatically discover TestNG test classes without requiring 
 mvn clean test
 ```
 
-**Execution flow:**
+Expected configuration:
 
-1. Maven executes the clean phase.
-2. Surefire identifies matching test classes.
-3. TestNG discovers methods annotated with `@Test`.
-4. TestNG executes the test methods.
-5. Surefire generates execution reports.
+- Active Profile: QA
+- Browser: Chrome
+- Base URL: https://qa.example.com
 
-## 5. Maven Surefire Naming Conventions
+## 7. Verify Active Profiles
 
-Surefire uses naming patterns to identify test classes.
+Used Maven Help Plugin to identify active profiles.
 
-| Pattern | Example |
-|---|---|
-| `**/Test*.java` | TestLogin.java |
-| `**/*Test.java` | LoginTest.java |
-| `**/*Tests.java` | LoginTests.java |
-| `**/*TestCase.java` | LoginTestCase.java |
-
-**Wildcard explanation:**
-
-- `*` matches any characters within a filename.
-- `**` matches directories at any depth.
-
-## 6. Including Specific Test Classes
-
-Configured Surefire `<includes>` to execute selected test classes.
-
-### pom.xml configuration
-
-```xml
-<configuration>
-    <includes>
-        <include>**/LoginTest.java</include>
-        <include>**/SearchTest.java</include>
-        <include>**/RegistrationTest.java</include>
-    </includes>
-</configuration>
-```
-
-**Execution command:**
+### Verify QA
 
 ```bash
-mvn clean test
+mvn help:active-profiles -Pqa
 ```
 
-**Expected execution:**
-
-- LoginTest
-- SearchTest
-- RegistrationTest
-
-LogoutTest and PaymentTest are not selected.
-
-## 7. Excluding Specific Test Classes
-
-Configured Surefire `<excludes>` to prevent selected test classes from executing.
-
-### pom.xml configuration
-
-```xml
-<configuration>
-    <excludes>
-        <exclude>**/PaymentTest.java</exclude>
-        <exclude>**/LogoutTest.java</exclude>
-    </excludes>
-</configuration>
-```
-
-**Execution command:**
+### Verify UAT
 
 ```bash
-mvn clean test
+mvn help:active-profiles -Puat
 ```
 
-**Expected execution:**
-
-- LoginTest
-- SearchTest
-- RegistrationTest
-
-PaymentTest and LogoutTest are excluded.
-
-## 8. Runtime Browser Parameterization
-
-Used Maven system properties to pass browser values at runtime.
-
-### Maven commands
-
-**Execute with Chrome:**
+### Verify PROD
 
 ```bash
-mvn clean test -Dbrowser=chrome
+mvn help:active-profiles -Pprod
 ```
 
-**Execute with Firefox:**
-
-```bash
-mvn clean test -Dbrowser=firefox
-```
-
-**Execute with default browser:**
-
-```bash
-mvn clean test
-```
-
-### Reading the browser property in Java
-
-```java
-String browser = System.getProperty("browser", "chrome");
-
-System.out.println("Selected Browser: " + browser);
-```
-
-**Explanation:**
-
-- `System.getProperty()` retrieves the browser value passed from Maven.
-- `browser` is the system property name.
-- `chrome` is the default value when no browser property is provided.
-
-## 9. Selenium DriverFactory
-
-Created `DriverFactory.java` to initialize browsers based on the runtime browser property.
-
-```java
-public class DriverFactory {
-
-    public static WebDriver getDriver() {
-
-        String browser = System.getProperty("browser", "chrome");
-
-        switch (browser.toLowerCase()) {
-
-            case "chrome":
-                return new ChromeDriver();
-
-            case "firefox":
-                return new FirefoxDriver();
-
-            default:
-                throw new IllegalArgumentException(
-                    "Unsupported browser: " + browser);
-        }
-    }
-}
-```
-
-**Purpose:**
-
-- Reads the browser property.
-- Creates the appropriate WebDriver instance.
-- Returns the initialized WebDriver.
-
-## 10. TestNG Browser Lifecycle
-
-The TestNG `@BeforeMethod` lifecycle method calls `DriverFactory.getDriver()` to initialize the browser.
-
-The `@AfterMethod` lifecycle method calls `driver.quit()` to close the browser and terminate the WebDriver session.
-
-```java
-@BeforeMethod
-public void setUp() {
-    driver = DriverFactory.getDriver();
-}
-
-@Test
-public void loginTest() {
-    driver.get("https://www.google.com");
-}
-
-@AfterMethod
-public void tearDown() {
-    if (driver != null) {
-        driver.quit();
-    }
-}
-```
-
-**Execution flow:**
-
-1. Maven passes the browser property.
-2. TestNG starts executing the test.
-3. `@BeforeMethod` initializes the browser.
-4. `DriverFactory` creates the browser driver.
-5. `@Test` executes the test.
-6. `@AfterMethod` closes the browser using `driver.quit()`.
-
-## 11. Difference Between Includes and Excludes
-
-| Includes | Excludes |
-|---|---|
-| Selects matching test classes | Skips matching test classes |
-| Executes specified classes | Prevents specified classes from execution |
-| Uses `<includes>` | Uses `<excludes>` |
-
-## 12. Important Maven Commands
+## 8. Important Maven Commands
 
 | Command | Purpose |
 |---|---|
-| `mvn clean` | Removes previous build output |
-| `mvn test` | Executes tests |
-| `mvn clean test` | Cleans and executes tests |
-| `mvn clean test -Dbrowser=chrome` | Executes tests with Chrome property |
-| `mvn clean test -Dbrowser=firefox` | Executes tests with Firefox property |
+| `mvn clean test -Pqa` | Execute tests using QA |
+| `mvn clean test -Puat` | Execute tests using UAT |
+| `mvn clean test -Pprod` | Execute tests using PROD |
+| `mvn clean test` | Execute tests using default QA profile |
+| `mvn help:active-profiles -Pqa` | Verify QA profile activation |
+| `mvn help:active-profiles -Puat` | Verify UAT profile activation |
+| `mvn help:active-profiles -Pprod` | Verify PROD profile activation |
 
-## 13. Key Learnings
+## 9. Execution Flow
 
-- Configuring Maven Surefire Plugin.
-- Understanding TestNG execution without `testng.xml`.
-- Understanding Surefire naming conventions.
-- Including specific test classes.
-- Excluding specific test classes.
-- Passing system properties through Maven commands.
-- Reading runtime properties in Java.
-- Creating a Selenium DriverFactory.
-- Understanding TestNG browser initialization and teardown lifecycle.
+1. Pass the Maven profile using `-P`.
+2. Maven activates the selected profile.
+3. Maven loads the corresponding browser and base URL properties.
+4. Surefire passes these values to Java as system properties.
+5. TestNG executes `EnvironmentTest`.
+6. Java reads the properties using `System.getProperty()`.
+7. The selected browser and environment URL are displayed.
 
-## 14. Execution Reports
+## 10. Key Learnings
+
+- Understanding Maven profiles.
+- Configuring multiple environment profiles.
+- Activating profiles using `-P`.
+- Configuring a default active profile.
+- Passing Maven properties to Surefire.
+- Reading system properties in Java.
+- Managing environment-specific browser and base URL configurations.
+
+## 11. Execution Reports
 
 Maven Surefire generates test execution reports under:
 
 `target/surefire-reports/`
-
-These reports contain test execution details, including passed, failed and skipped tests.
