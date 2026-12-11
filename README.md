@@ -1,267 +1,281 @@
-# Selenium TestNG Maven Project
+# Task 02 – Maven Surefire Plugin Configuration
 
-## Project Overview
+## 1. Objective
 
-This project demonstrates Maven project creation, dependency management, TestNG test execution, and Maven build lifecycles using Java.
+Configure Maven Surefire Plugin to manage TestNG test execution, support include and exclude patterns, and enable runtime browser parameterization.
 
-## Technologies Used
+## 2. Maven Surefire Plugin Configuration
 
-- Java 21
-- Apache Maven
-- Selenium 4.33.0
-- TestNG 7.11.0
-- IntelliJ IDEA
+Configured Maven Surefire Plugin version `3.5.2` in `pom.xml`.
 
----
+### pom.xml
 
-# Task 1: Maven Project Creation and Test Execution
+```xml
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-surefire-plugin</artifactId>
+            <version>3.5.2</version>
+        </plugin>
+    </plugins>
+</build>
+```
 
-## 1. Create Maven Project Using Archetype
+**Purpose:**
+- Executes TestNG test classes during the Maven test phase.
+- Identifies test classes using naming conventions.
+- Supports include and exclude patterns.
+- Supports TestNG execution without requiring `testng.xml`.
 
-Executed the following command in the IntelliJ terminal:
+## 3. TestNG Test Classes
+
+Created five TestNG test classes under:
+
+`src/test/java/com/automation/tests`
+
+| Test Class | Test Method |
+|---|---|
+| LoginTest | loginTest() |
+| LogoutTest | logoutTest() |
+| SearchTest | searchTest() |
+| PaymentTest | paymentTest() |
+| RegistrationTest | registrationTest() |
+
+Each class contains a TestNG `@Test` method with a simple console message.
+
+## 4. Test Execution Without testng.xml
+
+Maven Surefire can automatically discover TestNG test classes without requiring a `testng.xml` file.
+
+### Command
 
 ```bash
-mvn archetype:generate -DgroupId=com.automation -DartifactId=selenium-testng -DarchetypeArtifactId=maven-archetype-quickstart -DinteractiveMode=false
+mvn clean test
 ```
 
-### Command Explanation
+**Execution flow:**
 
-| Parameter | Purpose |
+1. Maven executes the clean phase.
+2. Surefire identifies matching test classes.
+3. TestNG discovers methods annotated with `@Test`.
+4. TestNG executes the test methods.
+5. Surefire generates execution reports.
+
+## 5. Maven Surefire Naming Conventions
+
+Surefire uses naming patterns to identify test classes.
+
+| Pattern | Example |
 |---|---|
-| `mvn` | Executes Maven |
-| `archetype:generate` | Generates a Maven project using a template |
-| `-DgroupId` | Defines the project group ID |
-| `-DartifactId` | Defines the project name |
-| `-DarchetypeArtifactId` | Selects the Maven project template |
-| `-DinteractiveMode=false` | Runs without interactive prompts |
+| `**/Test*.java` | TestLogin.java |
+| `**/*Test.java` | LoginTest.java |
+| `**/*Tests.java` | LoginTests.java |
+| `**/*TestCase.java` | LoginTestCase.java |
 
-### Generated Project Structure
+**Wildcard explanation:**
 
-```text
-selenium-testng
-├── src
-│   ├── main
-│   │   └── java
-│   │       └── com
-│   │           └── automation
-│   │               └── App.java
-│   └── test
-│       └── java
-│           └── com
-│               └── automation
-├── pom.xml
-```
+- `*` matches any characters within a filename.
+- `**` matches directories at any depth.
 
-## 2. Add Dependencies in pom.xml
+## 6. Including Specific Test Classes
 
-Added Selenium and TestNG dependencies.
+Configured Surefire `<includes>` to execute selected test classes.
+
+### pom.xml configuration
 
 ```xml
-<dependencies>
-
-    <!-- Selenium Dependency -->
-    <dependency>
-        <groupId>org.seleniumhq.selenium</groupId>
-        <artifactId>selenium-java</artifactId>
-        <version>4.33.0</version>
-        <scope>compile</scope>
-    </dependency>
-
-    <!-- TestNG Dependency -->
-    <dependency>
-        <groupId>org.testng</groupId>
-        <artifactId>testng</artifactId>
-        <version>7.11.0</version>
-        <scope>test</scope>
-    </dependency>
-
-</dependencies>
+<configuration>
+    <includes>
+        <include>**/LoginTest.java</include>
+        <include>**/SearchTest.java</include>
+        <include>**/RegistrationTest.java</include>
+    </includes>
+</configuration>
 ```
 
-### Dependency Scopes
+**Execution command:**
 
-| Scope | Purpose |
-|---|---|
-| `compile` | Available during compilation and runtime |
-| `test` | Available only during test compilation and execution |
+```bash
+mvn clean test
+```
 
-## 3. Java Compiler Configuration
+**Expected execution:**
 
-Configured Java 21 in `pom.xml`.
+- LoginTest
+- SearchTest
+- RegistrationTest
+
+LogoutTest and PaymentTest are not selected.
+
+## 7. Excluding Specific Test Classes
+
+Configured Surefire `<excludes>` to prevent selected test classes from executing.
+
+### pom.xml configuration
 
 ```xml
-<properties>
-    <maven.compiler.release>21</maven.compiler.release>
-    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-</properties>
+<configuration>
+    <excludes>
+        <exclude>**/PaymentTest.java</exclude>
+        <exclude>**/LogoutTest.java</exclude>
+    </excludes>
+</configuration>
 ```
 
-## 4. Create TestNG Test Class
+**Execution command:**
 
-Created `LoginTest.java` inside `src/test/java/com/automation`.
+```bash
+mvn clean test
+```
+
+**Expected execution:**
+
+- LoginTest
+- SearchTest
+- RegistrationTest
+
+PaymentTest and LogoutTest are excluded.
+
+## 8. Runtime Browser Parameterization
+
+Used Maven system properties to pass browser values at runtime.
+
+### Maven commands
+
+**Execute with Chrome:**
+
+```bash
+mvn clean test -Dbrowser=chrome
+```
+
+**Execute with Firefox:**
+
+```bash
+mvn clean test -Dbrowser=firefox
+```
+
+**Execute with default browser:**
+
+```bash
+mvn clean test
+```
+
+### Reading the browser property in Java
 
 ```java
-package com.automation;
+String browser = System.getProperty("browser", "chrome");
 
-import org.testng.Assert;
-import org.testng.annotations.Test;
+System.out.println("Selected Browser: " + browser);
+```
 
-public class LoginTest {
+**Explanation:**
 
-    @Test
-    public void loginTest() {
-        System.out.println("Login test executed");
-        Assert.assertTrue(true);
-    }
+- `System.getProperty()` retrieves the browser value passed from Maven.
+- `browser` is the system property name.
+- `chrome` is the default value when no browser property is provided.
 
-    @Test
-    public void signupTest() {
-        System.out.println("Signup test executed");
-        Assert.assertEquals("Selenium", "Selenium");
+## 9. Selenium DriverFactory
+
+Created `DriverFactory.java` to initialize browsers based on the runtime browser property.
+
+```java
+public class DriverFactory {
+
+    public static WebDriver getDriver() {
+
+        String browser = System.getProperty("browser", "chrome");
+
+        switch (browser.toLowerCase()) {
+
+            case "chrome":
+                return new ChromeDriver();
+
+            case "firefox":
+                return new FirefoxDriver();
+
+            default:
+                throw new IllegalArgumentException(
+                    "Unsupported browser: " + browser);
+        }
     }
 }
 ```
 
-## 5. Execute Maven Commands
+**Purpose:**
+
+- Reads the browser property.
+- Creates the appropriate WebDriver instance.
+- Returns the initialized WebDriver.
+
+## 10. TestNG Browser Lifecycle
+
+The TestNG `@BeforeMethod` lifecycle method calls `DriverFactory.getDriver()` to initialize the browser.
+
+The `@AfterMethod` lifecycle method calls `driver.quit()` to close the browser and terminate the WebDriver session.
+
+```java
+@BeforeMethod
+public void setUp() {
+    driver = DriverFactory.getDriver();
+}
+
+@Test
+public void loginTest() {
+    driver.get("https://www.google.com");
+}
+
+@AfterMethod
+public void tearDown() {
+    if (driver != null) {
+        driver.quit();
+    }
+}
+```
+
+**Execution flow:**
+
+1. Maven passes the browser property.
+2. TestNG starts executing the test.
+3. `@BeforeMethod` initializes the browser.
+4. `DriverFactory` creates the browser driver.
+5. `@Test` executes the test.
+6. `@AfterMethod` closes the browser using `driver.quit()`.
+
+## 11. Difference Between Includes and Excludes
+
+| Includes | Excludes |
+|---|---|
+| Selects matching test classes | Skips matching test classes |
+| Executes specified classes | Prevents specified classes from execution |
+| Uses `<includes>` | Uses `<excludes>` |
+
+## 12. Important Maven Commands
 
 | Command | Purpose |
 |---|---|
-| `mvn compile` | Compiles main Java source code |
-| `mvn test-compile` | Compiles main and test Java code |
-| `mvn test` | Executes TestNG test cases |
-| `mvn clean test` | Deletes old build files and executes tests |
-| `mvn package` | Packages the project into a JAR file |
+| `mvn clean` | Removes previous build output |
+| `mvn test` | Executes tests |
+| `mvn clean test` | Cleans and executes tests |
+| `mvn clean test -Dbrowser=chrome` | Executes tests with Chrome property |
+| `mvn clean test -Dbrowser=firefox` | Executes tests with Firefox property |
 
-### Test Execution Result
+## 13. Key Learnings
 
-```text
-Tests run: 2
-Failures: 0
-Errors: 0
-Skipped: 0
+- Configuring Maven Surefire Plugin.
+- Understanding TestNG execution without `testng.xml`.
+- Understanding Surefire naming conventions.
+- Including specific test classes.
+- Excluding specific test classes.
+- Passing system properties through Maven commands.
+- Reading runtime properties in Java.
+- Creating a Selenium DriverFactory.
+- Understanding TestNG browser initialization and teardown lifecycle.
 
-BUILD SUCCESS
-```
+## 14. Execution Reports
 
-### Generated Output
+Maven Surefire generates test execution reports under:
 
-- JAR file: `target/selenium-testng-1.0-SNAPSHOT.jar`
-- Test reports: `target/surefire-reports/`
+`target/surefire-reports/`
 
----
-
-# Task 2: Maven Build Lifecycles and Build Phases
-
-## 1. Maven Build Lifecycles
-
-Maven has three main build lifecycles.
-
-| Lifecycle | Purpose |
-|---|---|
-| Clean | Removes previously generated build files |
-| Default | Compiles code, executes tests and packages the project |
-| Site | Generates project documentation |
-
-## 2. Default Lifecycle Phases
-
-| Phase | Purpose | Command |
-|---|---|---|
-| validate | Validates the project | `mvn validate` |
-| compile | Compiles main Java code | `mvn compile` |
-| test-compile | Compiles main and test Java code | `mvn test-compile` |
-| test | Executes test cases | `mvn test` |
-| package | Creates JAR/WAR file | `mvn package` |
-| verify | Performs additional checks | `mvn verify` |
-| install | Installs the package in the local Maven repository | `mvn install` |
-| deploy | Publishes the package to a remote Maven repository | `mvn deploy` |
-
-### Important Concept
-
-When we execute a particular phase, Maven executes all preceding phases in that lifecycle.
-
-For example:
-
-```bash
-mvn package
-```
-
-Maven executes the required earlier phases, including validation, compilation and testing, before packaging the application.
-
-## 3. Clean Lifecycle Phases
-
-| Phase | Purpose |
-|---|---|
-| pre-clean | Executes tasks before cleaning |
-| clean | Deletes the target directory |
-| post-clean | Executes tasks after cleaning |
-
-### Command Executed
-
-```bash
-mvn clean
-```
-
-**Result:** The existing `target` directory and its generated files were deleted.
-
-## 4. Site Lifecycle Phases
-
-| Phase | Purpose |
-|---|---|
-| pre-site | Executes tasks before documentation generation |
-| site | Generates project documentation |
-| post-site | Executes tasks after documentation generation |
-| site-deploy | Publishes generated documentation to a configured site |
-
-### Command Executed
-
-```bash
-mvn site
-```
-
-**Result:** Maven generated project documentation under:
-
-```text
-target/site/
-```
-
-## 5. Difference Between Package, Install and Deploy
-
-| Command | Purpose |
-|---|---|
-| `mvn package` | Creates the JAR inside the target directory |
-| `mvn install` | Installs the JAR in the local Maven repository |
-| `mvn deploy` | Publishes the JAR to a remote Maven repository |
-
-## 6. Combined Maven Command
-
-### Command Executed
-
-```bash
-mvn clean package
-```
-
-### Execution Flow
-
-1. `clean` – Deletes the existing target directory.
-2. `validate` – Validates the project.
-3. `compile` – Compiles main Java code.
-4. `test-compile` – Compiles test Java code.
-5. `test` – Executes TestNG test cases.
-6. `package` – Creates the JAR file.
-
-**Result:** Test cases executed and the JAR file was generated successfully.
-
----
-
-# Final Conclusion
-
-Successfully completed both tasks:
-
-1. Created a Maven project using Maven Archetype.
-2. Added Selenium and TestNG dependencies.
-3. Created and executed TestNG test cases using Maven commands.
-4. Explored the three Maven build lifecycles.
-5. Understood important Maven build phases.
-6. Executed Maven commands and verified their outputs.
-
-**Build Status:** BUILD SUCCESS
+These reports contain test execution details, including passed, failed and skipped tests.
